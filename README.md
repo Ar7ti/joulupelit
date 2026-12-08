@@ -12,6 +12,8 @@
 ![No dependencies](https://img.shields.io/badge/runtime%20deps-0-2f9a6e)
 ![Languages](https://img.shields.io/badge/UI-suomi%20%7C%20English-c8102e)
 
+### ▶ [Play it: joulupelit.kirills-portfolio.workers.dev](https://joulupelit.kirills-portfolio.workers.dev)
+
 <img src="docs/screens/hub.jpg" alt="The game menu with four illustrated cards" width="820">
 
 </div>

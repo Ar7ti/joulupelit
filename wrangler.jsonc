@@ -5,7 +5,9 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [
-    { "binding": "DB", "database_name": "joulupelit", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "joulupelit", "database_id": "d3303df4-59b0-4bbe-b3c0-fd97689df529", "migrations_dir": "migrations" }
   ],
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": { "enabled": true }
 }
