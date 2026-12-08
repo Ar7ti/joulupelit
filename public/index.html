@@ -1,0 +1,396 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Joulupelit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@500;700&display=swap">
+<style>
+  /* Layout: kiosk menu (title, one row of game cards for keyboard / mouse / touch, footer with hints and FI | EN);
+     the chosen game plays full screen in a player layer above it. One committed winter-night look. */
+  :root {
+    --night: #0d1638;
+    --deep: #060a22;
+    --ink: #0a0f24;
+    --snow: #f4f8ff;
+    --frost: #bcd0ff;
+    --gold: #ffd34d;
+    --pine: #1fa36a;
+    --card: #16224d;
+    --line: rgba(160, 200, 255, 0.35);
+    --fd: "Russo One", "Arial Black", Impact, sans-serif;
+    --ft: Rubik, "Segoe UI", Arial, sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; user-select: none; -webkit-user-select: none;
+    background: radial-gradient(120% 80% at 50% 0%, #1d3270 0%, var(--night) 55%, var(--deep) 100%);
+    background-color: var(--night); color: var(--snow); font-family: var(--ft);
+  }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .hub {
+    position: relative; height: 100%; box-sizing: border-box; overflow-y: auto; display: flex;
+    padding-block: 24px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .inner { margin: auto; width: min(1400px, 100%); display: flex; flex-direction: column; align-items: center; gap: clamp(16px, 3.2vh, 40px); }
+  header { text-align: center; }
+  h1 {
+    font-family: var(--fd); font-weight: 400; margin: 0; line-height: 1;
+    font-size: clamp(44px, 7vw, 108px); text-wrap: balance;
+    -webkit-text-stroke: 2px var(--ink); text-shadow: 0 6px 0 var(--ink), 0 0 36px rgba(255, 211, 77, 0.25);
+  }
+  .sub { margin: 0.45em 0 0; font-size: clamp(18px, 2.2vw, 30px); font-weight: 700; color: var(--gold); }
+  .cards { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 26px); }
+  @media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+  .cards li { min-width: 0; display: flex; }
+  .card {
+    all: unset; box-sizing: border-box; width: 100%; display: flex; flex-direction: column; cursor: pointer;
+    background: var(--card); border: 3px solid var(--line); border-radius: 22px; overflow: hidden;
+    transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+  }
+  .art { display: block; aspect-ratio: 4 / 3; max-width: 100%; background: #14224f; overflow: hidden; }
+  .art img, .art svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+  .card h2 { font-family: var(--fd); font-weight: 400; font-size: clamp(20px, 1.7vw, 28px); margin: 0; text-wrap: balance; }
+  .card p { margin: 0; color: var(--frost); font-size: 16px; line-height: 1.35; }
+  .record { font-size: 14px; font-weight: 700; color: var(--gold); min-height: 1.35em; overflow-wrap: anywhere; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: auto; padding-top: 8px; }
+  .pill { font-size: 13px; font-weight: 700; letter-spacing: 0.03em; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--frost); }
+  .cta { margin-left: auto; font-family: var(--fd); font-size: 18px; padding: 8px 18px; border-radius: 999px; background: var(--pine); color: #fff; }
+  .soon .cta { background: rgba(255, 255, 255, 0.12); color: var(--frost); font-family: var(--ft); font-weight: 700; font-size: 14px; }
+  .soon .art { filter: saturate(0.6) brightness(0.85); }
+  .card.sel { border-color: var(--gold); transform: translateY(-8px) scale(1.02); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 211, 77, 0.25); }
+  .card:focus-visible { outline: none; }
+  .card.nope { animation: nope 0.35s; }
+  @keyframes nope { 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  footer { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; color: var(--frost); font-size: 16px; font-weight: 700; text-align: center; }
+  .lang { display: flex; padding: 3px; border-radius: 999px; background: rgba(10, 15, 36, 0.7); border: 2px solid var(--line); }
+  .lang button { all: unset; cursor: pointer; font-family: var(--fd); font-size: 16px; padding: 10px 14px; border-radius: 999px; color: var(--frost); }
+  .lang button[aria-pressed="true"] { background: var(--gold); color: var(--ink); }
+  .lang button:focus-visible, #back:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30;
+    max-width: calc(100% - 32px); box-sizing: border-box; padding: 12px 22px; border-radius: 999px;
+    background: rgba(10, 15, 36, 0.92); border: 3px solid var(--gold); color: var(--gold); font-weight: 700; font-size: 18px; text-align: center;
+    opacity: 0; transition: opacity 0.25s; pointer-events: none;
+  }
+  .toast.on { opacity: 1; }
+  #player { position: fixed; inset: 0; z-index: 20; background: var(--night); }
+  #frame { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; border: 0; }
+  #loading { position: absolute; inset: 0; z-index: 0; pointer-events: none; display: grid; place-items: center; font-family: var(--fd); font-size: 32px; color: var(--frost); }
+  #back {
+    position: absolute; z-index: 2; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    min-height: 48px; padding: 10px 18px; border-radius: 999px; cursor: pointer;
+    font: 700 18px var(--ft); color: var(--snow); background: rgba(10, 15, 36, 0.8); border: 2px solid var(--line);
+  }
+  @media (max-height: 760px) { .art { aspect-ratio: 16 / 10; } .card p { font-size: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card.sel { transform: none; } .card.nope { animation: none; } }
+</style>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+<main class="hub" id="hub">
+  <div class="inner">
+    <header>
+      <h1 id="title">Joulupelit</h1>
+      <p class="sub" id="sub"></p>
+    </header>
+    <ul class="cards" id="cards"></ul>
+    <footer>
+      <span id="hint"></span>
+      <div class="lang" role="group" aria-label="Kieli / Language">
+        <button type="button" data-lang="fi">FI</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </footer>
+  </div>
+</main>
+<div id="player" hidden>
+  <div id="loading"></div>
+  <iframe id="frame" title="Peli" allow="fullscreen; autoplay" allowfullscreen></iframe>
+  <button id="back" type="button"></button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- art (inline SVG, one per game) ----------
+  const ART = {
+    tower: `<svg viewBox="0 0 320 200" aria-hidden="true">
+      <rect width="320" height="200" fill="#24408a"/><circle cx="268" cy="40" r="20" fill="#fff6d8"/>
+      <g fill="#fff" opacity=".8"><circle cx="40" cy="30" r="1.6"/><circle cx="90" cy="60" r="1.2"/><circle cx="210" cy="24" r="1.4"/><circle cx="300" cy="90" r="1.2"/><circle cx="20" cy="110" r="1.3"/></g>
+      <path d="M0 168 Q70 140 150 162 T320 156 V200 H0Z" fill="#2f4f8f"/><rect y="180" width="320" height="20" fill="#e9f1ff"/>
+      <rect x="-5" y="4" width="330" height="10" rx="5" fill="#fff" stroke="#0a0f24" stroke-width="2"/>
+      <g fill="#e8344e"><path d="M10 14 L18 4 H26 L18 14Z"/><path d="M40 14 L48 4 H56 L48 14Z"/><path d="M70 14 L78 4 H86 L78 14Z"/><path d="M100 14 L108 4 H116 L108 14Z"/><path d="M130 14 L138 4 H146 L138 14Z"/><path d="M190 14 L198 4 H206 L198 14Z"/><path d="M220 14 L228 4 H236 L228 14Z"/><path d="M250 14 L258 4 H266 L258 14Z"/><path d="M280 14 L288 4 H296 L288 14Z"/></g>
+      <rect x="150" y="10" width="22" height="12" rx="3" fill="#2c3e7a" stroke="#0a0f24" stroke-width="2"/>
+      <line x1="161" y1="22" x2="186" y2="52" stroke="#dfe7ff" stroke-width="2.5"/>
+      <g transform="rotate(-18 196 64)"><rect x="174" y="52" width="46" height="26" rx="4" fill="#8e4bd6" stroke="#0a0f24" stroke-width="3"/><rect x="193" y="52" width="8" height="26" fill="#7ef0c8"/></g>
+      <g stroke="#0a0f24" stroke-width="3">
+        <rect x="110" y="166" width="100" height="16" rx="4" fill="#4d5d86"/>
+        <rect x="122" y="138" width="78" height="28" rx="4" fill="#e8344e"/><rect x="156" y="138" width="10" height="28" fill="#ffd34d" stroke="none"/>
+        <rect x="128" y="112" width="70" height="26" rx="4" fill="#1fa36a"/><rect x="158" y="112" width="10" height="26" fill="#fff1b8" stroke="none"/>
+        <rect x="124" y="86" width="72" height="26" rx="6" fill="#eef6ff"/>
+        <rect x="132" y="62" width="62" height="24" rx="4" fill="#ffc62b"/><rect x="158" y="62" width="9" height="24" fill="#e8344e" stroke="none"/>
+      </g>
+      <path d="M163 34 l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffd34d" stroke="#0a0f24" stroke-width="2.5" transform="translate(0 6) scale(1)"/>
+    </svg>`,
+    flight: `<svg viewBox="0 0 320 200" aria-hidden="true">
+      <rect width="320" height="200" fill="#1b2f6e"/><circle cx="250" cy="52" r="30" fill="#fff6d8"/>
+      <g fill="#fff" opacity=".8"><circle cx="30" cy="20" r="1.5"/><circle cx="120" cy="40" r="1.2"/><circle cx="190" cy="16" r="1.4"/><circle cx="60" cy="80" r="1.2"/></g>
+      <g fill="#14224f" stroke="#0a0f24" stroke-width="2"><rect x="0" y="140" width="70" height="60"/><rect x="80" y="124" width="80" height="76"/><rect x="170" y="148" width="60" height="52"/><rect x="240" y="132" width="80" height="68"/><rect x="118" y="104" width="16" height="22" fill="#5b3a2a"/></g>
+      <g fill="#ffd86b"><rect x="20" y="156" width="12" height="12"/><rect x="100" y="140" width="12" height="12"/><rect x="190" y="162" width="12" height="12"/><rect x="262" y="150" width="12" height="12"/></g>
+      <g fill="#fff"><rect x="0" y="136" width="70" height="6" rx="3"/><rect x="80" y="120" width="80" height="6" rx="3"/><rect x="170" y="144" width="60" height="6" rx="3"/><rect x="240" y="128" width="80" height="6" rx="3"/></g>
+      <g stroke="#0a0f24" stroke-width="3"><path d="M60 62 h56 q10 0 10 -14 h10 q0 30 -26 30 h-44z" fill="#e8344e"/><path d="M54 84 h80" fill="none" stroke-linecap="round"/><circle cx="92" cy="46" r="10" fill="#e8344e"/><circle cx="92" cy="50" r="6" fill="#fff" stroke="none"/></g>
+      <g stroke="#0a0f24" stroke-width="2.5"><rect x="120" y="86" width="16" height="14" rx="2" fill="#1fa36a"/></g>
+      <path d="M128 104 v8" stroke="#dfe7ff" stroke-dasharray="3 4" stroke-width="2"/>
+    </svg>`,
+    duel: `<svg viewBox="0 0 320 200" aria-hidden="true">
+      <rect width="320" height="200" fill="#3f6bb8"/><rect y="140" width="320" height="60" fill="#e9f1ff"/>
+      <g fill="#fff" stroke="#0a0f24" stroke-width="3"><path d="M20 150 q40 -50 80 0z"/><path d="M220 150 q40 -50 80 0z"/></g>
+      <rect x="56" y="84" width="3" height="34" fill="#0a0f24"/><path d="M59 84 l22 7 -22 7z" fill="#2f7fe0" stroke="#0a0f24" stroke-width="2"/>
+      <rect x="262" y="84" width="3" height="34" fill="#0a0f24"/><path d="M262 84 l-22 7 22 7z" fill="#e8344e" stroke="#0a0f24" stroke-width="2"/>
+      <path d="M100 110 Q160 30 215 100" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 6"/>
+      <path d="M220 118 Q160 50 105 116" fill="none" stroke="#dfe7ff" stroke-width="2.5" stroke-dasharray="5 6"/>
+      <g fill="#fff" stroke="#0a0f24" stroke-width="3"><circle cx="160" cy="62" r="11"/><circle cx="132" cy="80" r="9"/></g>
+      <text x="160" y="30" text-anchor="middle" font-family="Russo One, Arial Black, sans-serif" font-size="22" fill="#ffd34d" stroke="#0a0f24" stroke-width="4" paint-order="stroke">1 vs 1</text>
+    </svg>`,
+    factory: `<svg viewBox="0 0 320 200" aria-hidden="true">
+      <rect width="320" height="200" fill="#5a3426"/><rect y="150" width="320" height="50" fill="#3b2219"/>
+      <g fill="#7a4a36"><rect x="0" y="40" width="320" height="4"/><rect x="0" y="80" width="320" height="4"/></g>
+      <g fill="#c9d6ff" stroke="#0a0f24" stroke-width="3"><circle cx="270" cy="44" r="22"/><circle cx="234" cy="28" r="12"/></g>
+      <g fill="#5a3426"><circle cx="270" cy="44" r="8"/><circle cx="234" cy="28" r="4"/></g>
+      <rect x="20" y="118" width="230" height="20" rx="10" fill="#2a2f45" stroke="#0a0f24" stroke-width="3"/>
+      <g fill="#9aa8c8"><circle cx="40" cy="128" r="5"/><circle cx="80" cy="128" r="5"/><circle cx="120" cy="128" r="5"/><circle cx="160" cy="128" r="5"/><circle cx="200" cy="128" r="5"/><circle cx="234" cy="128" r="5"/></g>
+      <g stroke="#0a0f24" stroke-width="3"><rect x="50" y="92" width="34" height="26" rx="4" fill="#e8344e"/><rect x="120" y="96" width="30" height="22" rx="4" fill="#1fa36a"/><rect x="186" y="90" width="32" height="28" rx="4" fill="#2f7fe0"/></g>
+      <g stroke="#0a0f24" stroke-width="3"><path d="M262 150 q-10 -40 14 -44 h14 q24 4 14 44z" fill="#b8864a"/><path d="M262 108 q20 10 42 0" fill="none"/></g>
+      <path d="M244 112 q10 -14 22 -4" fill="none" stroke="#ffd34d" stroke-width="3" stroke-dasharray="4 4"/>
+    </svg>`,
+  };
+
+  // ---------- games ----------
+  const GAMES = [
+    { id: 'tower', file: 'games/lahjatorni.html', board: 'elochnaya-bashnya-top10', icon: 'icons/tower.jpg',
+      fi: { name: 'Lahjatorni', desc: 'Pinoa lahjoja heiluvasta nosturista. Kuinka korkealle pääset?', meta: '1 pelaaja · 1–3 min' },
+      en: { name: 'Gift Tower', desc: 'Stack gifts from a swinging crane. How high can you go?', meta: '1 player · 1–3 min' } },
+    { id: 'flight', file: 'games/lento.html', board: 'joulupukin-lento-top10', icon: 'icons/flight.jpg',
+      fi: { name: 'Joulupukin lento', desc: 'Pudota lahjat savupiippuihin suoraan reestä.', meta: '1 pelaaja · 2–4 min' },
+      en: { name: "Santa's Flight", desc: 'Drop gifts down the chimneys straight from the sleigh.', meta: '1 player · 2–4 min' } },
+    { id: 'duel', file: 'games/duel.html', board: 'lumipallosota-top10', icon: 'icons/duel.jpg',
+      fi: { name: 'Lumipallosota', desc: 'Heitä ja väistä: voita tontut yksin tai haasta kaveri samalla näppäimistöllä.', meta: '1–2 pelaajaa · 2–4 min' },
+      en: { name: 'Snowball Duel', desc: 'Throw and dodge: beat the elves alone or challenge a friend on one keyboard.', meta: '1–2 players · 2–4 min' } },
+    { id: 'factory', file: 'games/tehdas.html', board: 'tonttujen-tehdas-top10', icon: 'icons/factory.jpg',
+      fi: { name: 'Tonttujen tehdas', desc: 'Lajittele lelut oikeisiin säkkeihin ennen kuin hihna loppuu.', meta: '1 pelaaja · 2–4 min' },
+      en: { name: 'Elf Factory', desc: 'Sort toys into the right sacks before the belt runs out.', meta: '1 player · 2–4 min' } },
+  ];
+
+  const I18N = {
+    fi: {
+      title: 'Joulupelit', sub: 'Valitse peli ja pelaa!', play: 'PELAA', soon: 'Tulossa pian',
+      record: 'Ennätys', noRecord: 'Ei ennätystä vielä – ole ensimmäinen!',
+      hint: '← → valitse   ·   VÄLILYÖNTI tai klikkaus pelaa   ·   F koko näyttö',
+      back: '← Pelit', soonToast: 'Tämä peli on vielä tekeillä!', loading: 'Ladataan…',
+      error: 'Peliä ei saatu ladattua. Yritä uudelleen.', frame: 'Peli',
+    },
+    en: {
+      title: 'Christmas Games', sub: 'Pick a game and play!', play: 'PLAY', soon: 'Coming soon',
+      record: 'Record', noRecord: 'No record yet – be the first!',
+      hint: '← → choose   ·   SPACE or click to play   ·   F full screen',
+      back: '← Games', soonToast: 'This game is still being made!', loading: 'Loading…',
+      error: "Couldn't load the game. Please try again.", frame: 'Game',
+    },
+  };
+  const LANG_KEY = 'koulupelit-lang';
+  let lang = 'fi';
+  try { const v = localStorage.getItem(LANG_KEY); if (v === 'fi' || v === 'en') lang = v; } catch (e) { /* ignore */ }
+  const t = (k) => I18N[lang][k];
+
+  const $ = (id) => document.getElementById(id);
+  const cardsEl = $('cards'), player = $('player'), frame = $('frame'), toastEl = $('toast');
+  let sel = 0, playing = null, toastTimer = 0;
+
+  // Shared records from the server (falls back to this browser's own boards).
+  let remote = null;
+  async function loadRecords() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    try {
+      const res = await fetch('/api/records', { cache: 'no-store' });
+      if (!res.ok) return;
+      remote = (await res.json()).records || {};
+      if (!playing) render();
+    } catch (e) { /* offline: keep local records */ }
+  }
+  function topRecord(key, id) {
+    if (remote) return remote[id] && typeof remote[id].s === 'number' ? remote[id] : null;
+    if (!key) return null;
+    try {
+      const b = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(b) && b[0] && typeof b[0].s === 'number' ? b[0] : null;
+    } catch (e) { return null; }
+  }
+
+  function render() {
+    document.documentElement.lang = lang;
+    $('title').textContent = t('title');
+    $('sub').textContent = t('sub');
+    $('hint').textContent = t('hint');
+    $('back').textContent = t('back');
+    frame.title = t('frame');
+    document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    cardsEl.textContent = '';
+    GAMES.forEach((g, i) => {
+      const s = g[lang];
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = `card-${g.id}`;
+      btn.className = 'card' + (g.soon ? ' soon' : '') + (i === sel ? ' sel' : '');
+      btn.innerHTML = `<span class="art">${g.icon ? `<img src="${g.icon}" alt="" draggable="false">` : ART[g.id]}</span>
+        <span class="body"><h2></h2><p></p><span class="record"></span>
+        <span class="meta"><span class="pill"></span><span class="cta"></span></span></span>`;
+      btn.querySelector('h2').textContent = s.name;
+      btn.querySelector('p').textContent = s.desc;
+      btn.querySelector('.pill').textContent = s.meta;
+      btn.querySelector('.cta').textContent = g.soon ? t('soon') : t('play');
+      const img = btn.querySelector('.art img');
+      if (img) img.addEventListener('error', () => { img.parentNode.innerHTML = ART[g.id]; }, { once: true });
+      if (!g.soon) {
+        const r = topRecord(g.board, g.id);
+        btn.querySelector('.record').textContent = r
+          ? `${t('record')}: ${Math.round(r.s).toLocaleString(lang === 'fi' ? 'fi-FI' : 'en-GB')} · ${r.n}`
+          : t('noRecord');
+      }
+      btn.addEventListener('click', () => { select(i); launch(i); });
+      btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') select(i); });
+      li.appendChild(btn);
+      cardsEl.appendChild(li);
+    });
+  }
+
+  function select(i) {
+    sel = (i + GAMES.length) % GAMES.length;
+    cardsEl.querySelectorAll('.card').forEach((c, k) => c.classList.toggle('sel', k === sel));
+  }
+  function columns() {
+    return getComputedStyle(cardsEl).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+  }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2200);
+  }
+
+  async function launch(i) {
+    const g = GAMES[i];
+    if (g.soon) {
+      const c = cardsEl.querySelectorAll('.card')[i];
+      c.classList.remove('nope'); void c.offsetWidth; c.classList.add('nope');
+      toast(t('soonToast'));
+      return;
+    }
+    if (playing) return;
+    playing = g.id;
+    toastEl.classList.remove('on');
+    $('loading').textContent = t('loading');
+    player.hidden = false;
+    try {
+      const res = await fetch(g.file);
+      if (!res.ok) throw new Error(String(res.status));
+      const html = await res.text();
+      if (playing !== g.id) return;
+      frame.onload = () => {
+        $('loading').textContent = '';
+        try { frame.focus(); frame.contentWindow.focus(); } catch (e) { /* ignore */ }
+      };
+      frame.srcdoc = html;
+    } catch (e) {
+      back();
+      toast(t('error'));
+    }
+  }
+  function back() {
+    if (!playing) return;
+    playing = null;
+    frame.onload = null;
+    frame.srcdoc = '<!doctype html><body style="margin:0;background:#0d1638"></body>';
+    player.hidden = true;
+    loadRecords();
+    try { const v = localStorage.getItem(LANG_KEY); if (v === 'fi' || v === 'en') lang = v; } catch (e) { /* ignore */ }
+    render();
+    const c = cardsEl.querySelectorAll('.card')[sel];
+    if (c) c.focus({ preventScroll: true });
+  }
+  function setLang(l) {
+    lang = l;
+    try { localStorage.setItem(LANG_KEY, l); } catch (e) { /* ignore */ }
+    render();
+  }
+  function fullscreen() {
+    const d = document;
+    if (d.fullscreenElement) d.exitFullscreen().catch(() => {});
+    else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {});
+  }
+
+  $('back').addEventListener('click', back);
+  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  window.addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.hub === 'back' || e.data.hub === 'idle') back();
+  });
+  // Keys pressed while the focus is still on the hub (e.g. after the card click) go to the game.
+  function forward(e) {
+    try {
+      const w = frame.contentWindow;
+      if (!w || !w.KeyboardEvent) return false;
+      w.dispatchEvent(new w.KeyboardEvent(e.type, { key: e.key, code: e.code, repeat: e.repeat,
+        ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey, bubbles: true, cancelable: true }));
+      try { frame.focus(); w.focus(); } catch (err) { /* ignore */ }
+      return true;
+    } catch (err) { return false; }
+  }
+  window.addEventListener('keyup', (e) => { if (playing) forward(e); });
+  window.addEventListener('keydown', (e) => {
+    if (playing) {
+      if (e.code === 'Escape') { back(); return; }
+      if (['Space', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+      forward(e);
+      return;
+    }
+    const cols = columns();
+    const keys = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols };
+    if (e.code in keys) { e.preventDefault(); select(sel + keys[e.code]); }
+    else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) launch(sel); }
+    else if (e.code === 'KeyL') setLang(lang === 'fi' ? 'en' : 'fi');
+    else if (e.code === 'KeyF') fullscreen();
+  });
+
+  // ---------- falling snow behind the menu ----------
+  const sc = $('snow'), sx = sc.getContext('2d');
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.6, v: 0.02 + Math.random() * 0.05, p: Math.random() * 6.28 }));
+  let lastT = performance.now();
+  function snow(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = sc.clientWidth, h = sc.clientHeight;
+    if (sc.width !== Math.round(w * dpr) || sc.height !== Math.round(h * dpr)) { sc.width = Math.round(w * dpr); sc.height = Math.round(h * dpr); }
+    sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sx.clearRect(0, 0, w, h);
+    sx.fillStyle = 'rgba(255,255,255,0.7)';
+    for (const f of flakes) {
+      if (!still && !playing) { f.y += f.v * dt; f.x += Math.sin(now / 1000 + f.p) * 0.004 * dt; if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); } }
+      sx.beginPath(); sx.arc(f.x * w, f.y * h, f.r, 0, 7); sx.fill();
+    }
+    requestAnimationFrame(snow);
+  }
+  requestAnimationFrame(snow);
+
+  render();
+  loadRecords();
+})();
+</script>
