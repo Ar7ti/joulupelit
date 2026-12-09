@@ -8,7 +8,10 @@
 //   NET.admin()                     moderation panel (Ctrl+Shift+K): password, delete rows, clear the board
 (() => {
   'use strict';
-  const can = /^https?:$/.test(location.protocol) && typeof fetch === 'function';
+  // Games opened from the menu run in an iframe srcdoc (location "about:srcdoc"); their base URL is still the
+  // menu's, so judge the server by document.baseURI and build API URLs from it.
+  const BASE = (() => { try { return new URL(document.baseURI); } catch (e) { return null; } })();
+  const can = !!BASE && /^https?:$/.test(BASE.protocol) && typeof fetch === 'function';
   const KEY = 'joulupelit-admin';
   const L = {
     fi: {
@@ -30,7 +33,7 @@
       const headers = { accept: 'application/json' };
       if (body) headers['content-type'] = 'application/json';
       if (key) headers.authorization = `Bearer ${key}`;
-      const res = await fetch(`/api${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal, cache: 'no-store' });
+      const res = await fetch(new URL(`/api${path}`, BASE).href, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal, cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { const e = new Error(data.error || String(res.status)); e.status = res.status; throw e; }
       return data;
@@ -49,7 +52,7 @@
   .jo-admin button:focus-visible,.jo-admin input:focus-visible{outline:3px solid #e9b949;outline-offset:2px}
   .jo-admin ol{list-style:none;margin:0;padding:0}
   .jo-admin li{display:grid;grid-template-columns:28px 1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(244,241,234,.12)}
-  .jo-admin li b{color:#e9b949}.jo-admin .s{color:#c9d3ff}.jo-admin .msg{min-height:24px;margin-top:10px;color:#ffb3b3}
+  .jo-admin li.none{display:block}.jo-admin li b{color:#e9b949}.jo-admin .s{color:#c9d3ff}.jo-admin .msg{min-height:24px;margin-top:10px;color:#ffb3b3}
   .jo-admin .bar{justify-content:space-between;flex-wrap:wrap}`;
 
   function connect(game, hooks) {
@@ -123,7 +126,7 @@
       const note = el('div', { className: 'msg' });
       const ol = el('ol');
       const rows = hooks.board ? hooks.board() : [];
-      if (!rows.length) ol.append(el('li', { textContent: t('empty') }));
+      if (!rows.length) ol.append(el('li', { className: 'none', textContent: t('empty') }));
       rows.forEach((r, i) => {
         const b = el('button', { type: 'button', className: 'red', textContent: t('del') });
         b.onclick = async () => {
